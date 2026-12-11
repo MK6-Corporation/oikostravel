@@ -2,7 +2,7 @@
 window.OIKOS = {
   PIXEL_ID: '',                       // [TROCAR] ID do Meta Pixel (só números). Vazio = pixel desligado
   WHATSAPP: '553132835777',           // WhatsApp da Oikos (31) 3283-5777 — troque se o atendimento for outro número (55 + DDD + número, só dígitos)
-  APPS_SCRIPT_URL: '',                // [TROCAR] URL do App da Web do Google Apps Script (ver LEIA-ME)
+  APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbykqpNJPAQwqveiPYLz5lcyDRrxf9LtypG6MNY8YFiwIF29iUF34yCWVubBiB9NNutZ/exec',                // URL do App da Web (grava as respostas na planilha Lista 2027)
   DESTINO_FORM: 'ambos'               // 'sheets' | 'whatsapp' | 'ambos'
 };
 /* Meta Pixel — código base (dispara PageView) */
