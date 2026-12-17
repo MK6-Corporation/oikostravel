@@ -1,9 +1,9 @@
-/* Oikos Travel · Lista de espera 2027
+/* Oikos Travel · Acesso exclusivo 2027
    Configuração (Pixel, WhatsApp, Apps Script) fica em assets/js/config.js */
 (function () {
   'use strict';
   var C = window.OIKOS || {};
-  var CAMPANHA = 'Grupos 2027 - Lista de espera';
+  var CAMPANHA = 'Grupos 2027 - Acesso exclusivo';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
@@ -97,7 +97,7 @@
     var ok = true;
     if (n === 1) ok = showErr('experiencias', !val('experiencias'));
     if (n === 2) ['pessoas', 'companhia'].forEach(function (f) { ok = showErr(f, !val(f)) && ok; });
-    if (n === 3) ['investimento', 'pagamento', 'prazo'].forEach(function (f) { ok = showErr(f, !val(f)) && ok; });
+    if (n === 3) ['prazo'].forEach(function (f) { ok = showErr(f, !val(f)) && ok; });
     if (n === 4) {
       ok = showErr('nome', val('nome').length < 3) && ok;
       ok = showErr('whatsapp', val('whatsapp').replace(/\D/g, '').length < 10) && ok;
@@ -125,10 +125,8 @@
 
   /* perfil do lead: A (quente), B (morno), C (frio) */
   function perfil() {
-    var inv = +(($('input[name="investimento"]:checked', form) || {}).dataset || {}).score || 0;
     var pz = +(($('input[name="prazo"]:checked', form) || {}).dataset || {}).score || 0;
-    var s = inv + pz;
-    return s >= 5 ? 'A - quente' : s >= 3 ? 'B - morno' : 'C - frio';
+    return pz >= 3 ? 'A - quente' : pz >= 2 ? 'B - morno' : 'C - frio';
   }
 
   /* ---------- envio ---------- */
@@ -139,13 +137,11 @@
     form.elements.perfil_lead.value = perfil();
 
     var msg = [
-      'Olá! Quero entrar na *lista de espera 2027* da Oikos.',
+      'Olá! Quero o *acesso exclusivo 2027* da Oikos.',
       '',
       '*Nome:* ' + val('nome'),
       '*Experiências:* ' + val('experiencias'),
       '*Pessoas:* ' + val('pessoas') + ' (' + val('companhia') + ')',
-      '*Investimento por pessoa:* ' + val('investimento'),
-      '*Pagamento:* ' + val('pagamento'),
       '*Decisão:* ' + val('prazo'),
       (val('visto_eua') ? '*Visto EUA:* ' + val('visto_eua') : null),
       '*Cidade:* ' + (val('cidade') || '-')
