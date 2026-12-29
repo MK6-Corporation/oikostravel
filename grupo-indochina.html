@@ -27,8 +27,8 @@
   </div>
 </header>
 
-<section class="detail-hero has-video">
-  <video class="bg" autoplay muted loop playsinline preload="metadata" poster="assets/video/indochina-poster.jpg">
+<section class="detail-hero has-video parallax">
+  <video class="bg" data-parallax="0.08" autoplay muted loop playsinline preload="metadata" poster="assets/video/indochina-poster.jpg">
     <source src="assets/video/indochina.mp4" type="video/mp4">
   </video>
   <span class="hero-badge-live">Oikos · Grupos 2027</span>
@@ -66,33 +66,67 @@
   </div>
 </div></section>
 
-<section class="sct" style="background:var(--paper-2)"><div class="wrap">
-  <div class="reveal" style="max-width:720px;margin-bottom:40px"><span class="eyebrow">Destinos & destaques</span><h2>O que você vai viver.</h2></div>
-  <div class="verts" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
-      <div class="hcard reveal"><div class="hc-n">🇻🇳 destino</div><div class="hc-l">Vietnã</div><div class="hc-h" style="margin-top:6px">Baías, arrozais em terraços e cidades em pleno movimento.</div></div>
-      <div class="hcard reveal"><div class="hc-n">🇰🇭 destino</div><div class="hc-l">Camboja</div><div class="hc-h" style="margin-top:6px">A herança khmer e os grandes templos do sudeste asiático.</div></div>
-      <div class="hcard reveal"><div class="hc-n">🇱🇦 destino</div><div class="hc-l">Laos</div><div class="hc-h" style="margin-top:6px">O ritmo tranquilo do Mekong e seus mosteiros budistas.</div></div>
-      <div class="hcard reveal"><div class="hc-n">🇹🇭 destino</div><div class="hc-l">Tailândia</div><div class="hc-h" style="margin-top:6px">Praias de águas quentes, sabores e a energia de Bangkok.</div></div>
+<section class="sct" style="background:var(--paper-2)"><div class="wrap" style="max-width:860px">
+  <div class="reveal" style="max-width:720px;margin-bottom:10px"><span class="eyebrow">A rota da viagem</span><h2>O caminho, etapa por etapa.</h2><p>Vietnã • Camboja • Laos • Tailândia</p></div>
+  <div class="journey journey--route"><div class="jtrack"></div><div class="jfill"></div>
+    
+      <div class="stop reveal" style="--nc:var(--accent)">
+        <span class="node">1</span>
+        <div class="scard">
+          <div class="smeta"><span class="smonth">🇻🇳 Etapa 1</span></div>
+          <h3>Vietnã</h3>
+          <p class="sloc">Baías, arrozais em terraços e cidades em pleno movimento.</p>
+        </div>
+      </div>
+      <div class="stop reveal" style="--nc:var(--accent)">
+        <span class="node">2</span>
+        <div class="scard">
+          <div class="smeta"><span class="smonth">🇰🇭 Etapa 2</span></div>
+          <h3>Camboja</h3>
+          <p class="sloc">A herança khmer e os grandes templos do sudeste asiático.</p>
+        </div>
+      </div>
+      <div class="stop reveal" style="--nc:var(--accent)">
+        <span class="node">3</span>
+        <div class="scard">
+          <div class="smeta"><span class="smonth">🇱🇦 Etapa 3</span></div>
+          <h3>Laos</h3>
+          <p class="sloc">O ritmo tranquilo do Mekong e seus mosteiros budistas.</p>
+        </div>
+      </div>
+      <div class="stop reveal" style="--nc:var(--accent)">
+        <span class="node">4</span>
+        <div class="scard">
+          <div class="smeta"><span class="smonth">🇹🇭 Etapa 4</span></div>
+          <h3>Tailândia</h3>
+          <p class="sloc">Praias de águas quentes, sabores e a energia de Bangkok.</p>
+        </div>
+      </div>
   </div>
 </div></section>
 
-<section class="sct"><div class="wrap">
-  <div class="incl">
-    <div class="box reveal">
-      <h4><span style="color:var(--accent)">✦</span> Como funciona</h4>
-      <ul class="yes">
-        <li>Grupo reduzido com líder brasileiro da Oikos do início ao fim</li>
-        <li>Guias locais e serviços selecionados em cada destino</li>
-        <li>Roteiro detalhado dia a dia enviado sob consulta</li>
-        <li>Datas confirmadas: 11 a 27 de março de 2027</li>
-      </ul>
-    </div>
-    <div class="box reveal">
-      <h4>Roteiro completo & valores</h4>
-      <p class="muted" style="margin:8px 0 0">O itinerário detalhado, a hospedagem e o investimento desta expedição são enviados sob consulta. Deixe seus dados e um consultor da Oikos retorna com tudo.</p>
-      <a class="btn btn-primary" style="width:100%;justify-content:center;margin-top:18px" href="#" data-qualify data-exp="Indochina & Tailândia">Quero receber o roteiro</a>
-    </div>
+<section class="sct prequal" id="qualificacao"><div class="wrap prequal-in">
+  <div class="pq-copy reveal">
+    <span class="eyebrow">Receba o roteiro</span>
+    <h2>Vamos juntos em 2027?</h2>
+    <p>Deixe seus dados e um consultor da Oikos retorna com o roteiro detalhado dia a dia, a hospedagem e o investimento do grupo.</p>
+    <ul class="pq-benes">
+      <li>Grupo reduzido com líder brasileiro da Oikos do início ao fim.</li>
+      <li>Guias locais e serviços selecionados em cada destino.</li>
+      <li>Datas confirmadas: 11 a 27 de março de 2027.</li>
+    </ul>
   </div>
+  <form class="qform card reveal" data-collection="Grupos Oikos · 2027" data-extra-label="Viajantes" novalidate>
+    <label>Nome</label><input name="nome" autocomplete="name" placeholder="Como podemos te chamar">
+    <label>WhatsApp</label><input name="tel" inputmode="tel" autocomplete="tel" placeholder="(31) 9 9999-9999">
+    <label>Viagem de interesse</label>
+    <select name="exp"><option>Indochina & Tailândia</option><option>EUA · Rota da Música Americana</option><option>Escandinávia · Mares & Fiordes</option><option>Salta & Noroeste Argentino</option><option>África Austral</option><option>Equador & Galápagos</option><option>Reino Unido & Irlanda</option><option>Báltico · Uma Outra Europa</option><option>Ainda não decidi</option></select>
+    <label>Quantos viajantes?</label>
+    <select name="extra"><option>1 pessoa</option><option>2 pessoas</option><option>3 ou mais</option></select>
+    <div class="merr">Por favor, preencha seu nome e WhatsApp.</div>
+    <button class="btn btn-wa" type="submit">Quero receber o roteiro</button>
+    <p class="mnote">Retornamos em horário comercial. Seus dados não são compartilhados.</p>
+  </form>
 </div></section>
 
 <section class="cta-band sct">
