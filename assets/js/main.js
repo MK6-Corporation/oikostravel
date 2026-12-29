@@ -1,213 +1,206 @@
-/* Oikos Travel · Acesso exclusivo 2027
-   Configuração (Pixel, WhatsApp, Apps Script) fica em assets/js/config.js */
-(function () {
-  'use strict';
-  var C = window.OIKOS || {};
-  var CAMPANHA = 'Grupos 2027 - Acesso exclusivo';
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+/* Oikos Travel — interações base */
+(function(){
+  var hdr = document.querySelector('.hdr');
+  var onScroll = function(){
+    if(window.scrollY > 40){ hdr && hdr.classList.add('scrolled'); }
+    else { hdr && hdr.classList.remove('scrolled'); }
+  };
+  onScroll(); window.addEventListener('scroll', onScroll, {passive:true});
 
-  /* ---------- topo sólido ao rolar ---------- */
-  var topbar = $('.topbar');
-  var onScroll = function () { topbar.classList.toggle('solid', window.scrollY > 40); };
-  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  // menu mobile
+  var tog = document.querySelector('.nav-toggle');
+  var nav = document.querySelector('.hdr nav');
+  if(tog && nav){
+    tog.addEventListener('click', function(){ nav.classList.toggle('open'); });
+    nav.querySelectorAll('a').forEach(function(a){
+      a.addEventListener('click', function(){ nav.classList.remove('open'); });
+    });
+  }
 
-  /* ---------- animação de entrada ---------- */
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e, i) {
-        if (e.isIntersecting) { setTimeout(function () { e.target.classList.add('in'); }, i * 90); io.unobserve(e.target); }
+  // reveal on scroll
+  var els = document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, {threshold:.14, rootMargin:'0px 0px -8% 0px'});
+    els.forEach(function(el){
+      var idx=0, n=el;
+      while(n && (n=n.previousElementSibling)){ if(n.classList && n.classList.contains('reveal')) idx++; }
+      if(idx>6) idx=6;
+      el.style.transitionDelay = (idx*70)+'ms';
+      io.observe(el);
+    });
+  } else { els.forEach(function(el){ el.classList.add('in'); }); }
+
+  // filtro de grupos por continente
+  var filters = document.querySelectorAll('.filter');
+  var rows = document.querySelectorAll('.grow');
+  if(filters.length && rows.length){
+    filters.forEach(function(f){
+      f.addEventListener('click', function(){
+        filters.forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+        f.setAttribute('aria-pressed','true');
+        var c = f.dataset.cont;
+        rows.forEach(function(r){
+          var show = (c==='todos') || (r.dataset.cont||'').split(' ').indexOf(c)>-1;
+          r.classList.toggle('hide', !show);
+        });
       });
-    }, { threshold: 0.12 });
-    $$('.reveal').forEach(function (el) { io.observe(el); });
-  } else { $$('.reveal').forEach(function (el) { el.classList.add('in'); }); }
-
-  /* ---------- Pixel: ViewContent quando as experiências aparecem ---------- */
-  var vcSent = false, exp = $('#experiencias');
-  if (exp && 'IntersectionObserver' in window) {
-    new IntersectionObserver(function (es, obs) {
-      if (es[0].isIntersecting && !vcSent) { vcSent = true; track('ViewContent', { content_name: CAMPANHA }); obs.disconnect(); }
-    }, { threshold: 0.25 }).observe(exp);
+    });
   }
 
-  /* ---------- WhatsApp flutuante (evento Contact) ---------- */
-  var waBase = 'https://wa.me/' + (C.WHATSAPP || '');
-  var wa = $('#waFloat');
-  wa.href = waBase + '?text=' + encodeURIComponent('Olá! Vi as viagens em grupo 2027 da Oikos e quero saber mais.');
-  wa.addEventListener('click', function () { track('Contact', { content_name: CAMPANHA }); });
-
-  /* ---------- UTMs e fbclid ---------- */
-  var form = $('#leadForm');
-  var qs = new URLSearchParams(location.search);
-  ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'].forEach(function (k) {
-    var v = qs.get(k) || sessionStorage.getItem(k) || '';
-    if (qs.get(k)) sessionStorage.setItem(k, v);
-    form.elements[k].value = v;
-  });
-  form.elements.pagina.value = location.href.split('#')[0];
-
-  /* ---------- pop-up do formulário ---------- */
-  var modal = $('#formModal'), lastFocus = null;
-  function openForm(trip) {
-    if (trip) { var cb = $('input[name="experiencias"][value="' + trip + '"]'); if (cb) cb.checked = true; }
-    updateVisto();
-    lastFocus = document.activeElement;
-    modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false');
-    document.documentElement.classList.add('modal-open');
-    goTo(1); start();
-    var dlg = modal.querySelector('.modal-dialog'); if (dlg) dlg.scrollTop = 0;
-    setTimeout(function () { var f = modal.querySelector('.fstep.is-active .opt, .fstep.is-active input'); if (f && f.focus) try { f.focus(); } catch (e) {} }, 80);
-  }
-  function closeForm() {
-    modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true');
-    document.documentElement.classList.remove('modal-open');
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
-  }
-  $$('[data-open-form]').forEach(function (b) {
-    b.addEventListener('click', function (e) { e.preventDefault(); openForm(b.getAttribute('data-pick')); });
-  });
-  $$('[data-close-form]').forEach(function (b) { b.addEventListener('click', closeForm); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modal.classList.contains('open')) closeForm(); });
-
-  /* ---------- formulário em passos ---------- */
-  var steps = $$('.fstep'), total = steps.length, cur = 1, started = false;
-  var btnNext = $('#btnNext'), btnBack = $('#btnBack'), btnSubmit = $('#btnSubmit');
-
-  form.addEventListener('focusin', start); form.addEventListener('change', start);
-  function start() { if (!started) { started = true; track('InitiateCheckout', { content_name: CAMPANHA }); } }
-
-  function goTo(n) {
-    cur = n;
-    steps.forEach(function (s) { s.classList.toggle('is-active', +s.dataset.step === n); });
-    $('#progressBar').style.width = (n / total * 100) + '%';
-    $('#stepLabel').textContent = 'Passo ' + n + ' de ' + total;
-    btnBack.hidden = n === 1; btnNext.hidden = n === total; btnSubmit.hidden = n !== total;
+  // explorador de biomas
+  var btabs = document.querySelectorAll('.bioma-tab');
+  var panes = document.querySelectorAll('.bioma-pane');
+  if(btabs.length){
+    btabs.forEach(function(t){
+      t.addEventListener('click', function(){
+        btabs.forEach(function(x){ x.setAttribute('aria-selected','false'); });
+        t.setAttribute('aria-selected','true');
+        var id = t.dataset.bioma;
+        panes.forEach(function(p){ p.classList.toggle('show', p.dataset.bioma===id); });
+      });
+    });
   }
 
-  function val(name) {
-    var els = form.elements[name]; if (!els) return '';
-    if (els.length !== undefined && els.tagName !== 'SELECT') {
-      return $$('input[name="' + name + '"]:checked', form).map(function (i) { return i.value; }).join(', ');
-    }
-    return els.type === 'checkbox' ? (els.checked ? els.value : '') : els.value.trim();
+  // autoplay de vídeos de card quando visíveis (quando existirem)
+  var vids = document.querySelectorAll('video.card-vid');
+  if(vids.length && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    var vo = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        var v = e.target;
+        if(e.isIntersecting){
+          if(v.dataset.src && !v.src){ v.src = v.dataset.src; }
+          v.play && v.play().catch(function(){});
+        } else { v.pause && v.pause(); }
+      });
+    }, {threshold:.35});
+    vids.forEach(function(v){ vo.observe(v); });
   }
-  function showErr(name, bad) { var e = $('[data-err="' + name + '"]', form); if (e) e.classList.toggle('show', bad); return !bad; }
-
-  function validate(n) {
-    var ok = true;
-    if (n === 1) ok = showErr('experiencias', !val('experiencias'));
-    if (n === 2) ['pessoas', 'companhia'].forEach(function (f) { ok = showErr(f, !val(f)) && ok; });
-    if (n === 3) ['prazo'].forEach(function (f) { ok = showErr(f, !val(f)) && ok; });
-    if (n === 4) {
-      ok = showErr('nome', val('nome').length < 3) && ok;
-      ok = showErr('whatsapp', val('whatsapp').replace(/\D/g, '').length < 10) && ok;
-      ok = showErr('email', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email'))) && ok;
-      ok = showErr('lgpd', !form.elements.lgpd.checked) && ok;
-    }
-    if (!ok) { var first = $('.err.show', form); if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-    return ok;
-  }
-
-  btnNext.addEventListener('click', function () { if (validate(cur)) { goTo(cur + 1); var dlg = form.closest('.modal-dialog'); if (dlg) dlg.scrollTo({ top: 0, behavior: 'smooth' }); } });
-  btnBack.addEventListener('click', function () { goTo(cur - 1); });
-  form.addEventListener('change', function (e) { if (e.target.name) showErr(e.target.name, false); });
-
-  /* visto americano só aparece se marcou EUA */
-  function updateVisto() { $('#vistoEua').hidden = !$('input[value="EUA: Rota da Música Americana"]', form).checked; }
-  $$('input[name="experiencias"]', form).forEach(function (i) { i.addEventListener('change', updateVisto); });
-
-  /* máscara simples de telefone */
-  form.elements.whatsapp.addEventListener('input', function (e) {
-    var d = e.target.value.replace(/\D/g, '').slice(0, 11);
-    e.target.value = d.length > 6 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, d.length - 4) + '-' + d.slice(-4)
-      : d.length > 2 ? '(' + d.slice(0, 2) + ') ' + d.slice(2) : d;
-  });
-
-  /* perfil do lead: A (quente), B (morno), C (frio) */
-  function perfil() {
-    var pz = +(($('input[name="prazo"]:checked', form) || {}).dataset || {}).score || 0;
-    return pz >= 3 ? 'A - quente' : pz >= 2 ? 'B - morno' : 'C - frio';
-  }
-
-  /* ---------- envio ---------- */
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    if (form.elements.website.value) return;              // anti-spam
-    for (var i = 1; i <= total; i++) { if (!validate(i)) { goTo(i); return; } }
-    form.elements.perfil_lead.value = perfil();
-
-    var msg = [
-      'Olá! Quero o *acesso exclusivo 2027* da Oikos.',
-      '',
-      '*Nome:* ' + val('nome'),
-      '*Experiências:* ' + val('experiencias'),
-      '*Pessoas:* ' + val('pessoas') + ' (' + val('companhia') + ')',
-      '*Decisão:* ' + val('prazo'),
-      (val('visto_eua') ? '*Visto EUA:* ' + val('visto_eua') : null),
-      '*Cidade:* ' + (val('cidade') || '-')
-    ].filter(function (l) { return l != null; }).join('\n');
-    var waUrl = waBase + '?text=' + encodeURIComponent(msg);
-    sessionStorage.setItem('oikos_wa', waUrl);
-
-    var leadId = 'lead-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
-    sessionStorage.setItem('oikos_lead_id', leadId);
-    sessionStorage.setItem('oikos_lead_cat', val('experiencias'));
-    if (window.fbq) fbq('track', 'Lead', { content_name: CAMPANHA, content_category: val('experiencias') }, { eventID: leadId });
-    btnSubmit.disabled = true; $('#formStatus').textContent = 'Enviando…';
-
-    var modo = C.DESTINO_FORM || 'ambos';
-    var usaSheets = (modo === 'sheets' || modo === 'ambos') && C.APPS_SCRIPT_URL;
-    var foi = false;
-    var fim = function () {
-      if (foi) return; foi = true;
-      /* sempre leva para a página de obrigado (grupo VIP + WhatsApp);
-         a mensagem detalhada fica salva em oikos_wa para o botão de lá */
-      location.href = 'obrigado.html';
-    };
-    if (usaSheets) {
-      fetch(C.APPS_SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: new FormData(form) })
-        .then(fim, fim);
-      setTimeout(fim, 5000);
-    } else { fim(); }
-  });
-
-  goTo(1);
 })();
 
-/* ===== Vídeos dos destinos (hover no desktop, autoplay ao rolar no mobile) ===== */
-(function () {
-  var cards = document.querySelectorAll('.card-img.has-video');
-  if (!cards.length) return;
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Oikos — contadores animados + pop-up de qualificação */
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function load(v) {
-    if (!v.getAttribute('src') && v.dataset.src) v.setAttribute('src', v.dataset.src);
+  /* contadores nos .fact b (apenas números puros) */
+  function countUp(el){
+    var target = parseInt(el.getAttribute('data-n'),10);
+    if(reduce){ el.textContent = target + (el.getAttribute('data-suf')||''); return; }
+    var suf = el.getAttribute('data-suf')||'', dur=1100, t0=null;
+    function step(ts){ if(!t0)t0=ts; var p=Math.min((ts-t0)/dur,1);
+      var val=Math.round((1-Math.pow(1-p,3))*target);
+      el.textContent = val + suf; if(p<1) requestAnimationFrame(step); }
+    requestAnimationFrame(step);
   }
-  function play(box) {
-    var v = box.querySelector('.card-vid'); if (!v) return;
-    load(v); box.classList.add('playing');
-    var p = v.play(); if (p && p.catch) p.catch(function () {});
-  }
-  function stop(box) {
-    var v = box.querySelector('.card-vid'); if (!v) return;
-    box.classList.remove('playing');
-    try { v.pause(); } catch (e) {}
+  document.querySelectorAll('.facts').forEach(function(box){
+    box.querySelectorAll('.fact b').forEach(function(b){
+      var m = (b.textContent||'').trim().match(/^(\d+)(.*)$/);
+      if(m){ b.setAttribute('data-n',m[1]); b.setAttribute('data-suf',m[2]||''); b.textContent='0'+(m[2]||''); }
+    });
+    var fire=function(){ box.querySelectorAll('.fact b[data-n]').forEach(countUp); };
+    if('IntersectionObserver' in window){
+      var o=new IntersectionObserver(function(es){es.forEach(function(e){ if(e.isIntersecting){ fire(); o.unobserve(box);} });},{threshold:.3});
+      o.observe(box);
+      requestAnimationFrame(function(){ var r=box.getBoundingClientRect();
+        if(r.top<(window.innerHeight||800)*.95 && r.bottom>0){ fire(); o.unobserve(box); } });
+    } else { fire(); }
+  });
+
+  /* pop-up de qualificação */
+  var openers = document.querySelectorAll('[data-qualify]');
+  if(!openers.length) return;
+  var WA='553132835777';
+  var cfg=window.OIKOS_QUALIFY||{label:'Biomas do Brasil · 2027',field:'Expedição de interesse',
+    options:['Mata Atlântica','Amazônia','Cerrado','Pantanal','Caatinga','Pampa']};
+  var esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');};
+  var ov=document.createElement('div'); ov.className='modal-ov'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true');
+  ov.innerHTML='<div class="modal">'+
+    '<button class="mclose" type="button" aria-label="Fechar">&times;</button>'+
+    '<div class="keyb">'+esc(cfg.label)+'</div>'+
+    '<h3>Receba o roteiro completo</h3>'+
+    '<p class="sub">Deixe seus dados e um consultor da Oikos envia o roteiro detalhado, as datas e as condições.</p>'+
+    '<form novalidate>'+
+      '<label>Nome</label><input name="nome" autocomplete="name" placeholder="Como podemos te chamar">'+
+      '<label>WhatsApp</label><input name="tel" inputmode="tel" autocomplete="tel" placeholder="(31) 9 9999-9999">'+
+      '<label>'+esc(cfg.field||'Interesse')+'</label><select name="exp">'+
+        cfg.options.map(function(e){return '<option>'+esc(e)+'</option>';}).join('')+
+        '<option>Ainda não decidi</option></select>'+
+      '<div class="merr">Por favor, preencha seu nome e WhatsApp.</div>'+
+      '<button class="btn btn-wa" type="submit">Quero receber o roteiro</button>'+
+      '<p class="mnote">Retornamos em horário comercial. Seus dados não são compartilhados.</p>'+
+    '</form></div>';
+  document.body.appendChild(ov);
+  var sel=ov.querySelector('select[name=exp]'), err=ov.querySelector('.merr'),
+      form=ov.querySelector('form'), inpNome=ov.querySelector('input[name=nome]');
+  function open(exp){ if(exp){ var found=false,i;
+      for(i=0;i<sel.options.length;i++){ if(sel.options[i].value===exp){sel.selectedIndex=i;found=true;break;} }
+      if(!found){ var o=document.createElement('option'); o.text=exp; sel.add(o,0); sel.selectedIndex=0; } }
+    ov.classList.add('open'); document.body.style.overflow='hidden'; setTimeout(function(){inpNome.focus();},80); }
+  function close(){ ov.classList.remove('open'); document.body.style.overflow=''; err.classList.remove('show'); }
+  openers.forEach(function(b){ b.addEventListener('click', function(ev){ ev.preventDefault(); open(b.getAttribute('data-exp')); }); });
+  ov.querySelector('.mclose').addEventListener('click', close);
+  ov.addEventListener('click', function(e){ if(e.target===ov) close(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && ov.classList.contains('open')) close(); });
+  form.addEventListener('submit', function(e){ e.preventDefault();
+    var nome=form.nome.value.trim(), tel=form.tel.value.trim(), exp=sel.value;
+    if(nome.length<2 || tel.replace(/\D/g,'').length<8){ err.classList.add('show'); return; }
+    var msg='Olá! Meu nome é '+nome+'. Tenho interesse em '+exp+' ('+cfg.label+'). Meu WhatsApp: '+tel+'. Podem me enviar o roteiro completo?';
+    window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(msg),'_blank','noopener'); close();
+  });
+})();
+
+/* Oikos — barra de progresso de leitura (cor da seção/bioma) */
+(function(){
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var bar=document.createElement('div');bar.className='readbar';document.body.appendChild(bar);
+  var upd=function(){var h=document.documentElement;var max=h.scrollHeight-h.clientHeight;
+    bar.style.width=(max>0?(h.scrollTop/max*100):0)+'%';};
+  upd();addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);
+})();
+
+/* Oikos — travessia (rota que se desenha), parallax e formulário visível */
+(function(){
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* travessia dos biomas */
+  var jr=document.querySelector('.journey');
+  if(jr){
+    var fill=jr.querySelector('.jfill'), stops=jr.querySelectorAll('.stop');
+    function jupd(){
+      var r=jr.getBoundingClientRect(), vh=window.innerHeight||800, line=vh*0.62;
+      var prog=(line-r.top)/r.height; prog=Math.max(0,Math.min(1,prog));
+      fill.style.height=(prog*100)+'%';
+      stops.forEach(function(s){ var n=s.querySelector('.node').getBoundingClientRect(); s.classList.toggle('on', n.top<line); });
+    }
+    jupd(); addEventListener('scroll',jupd,{passive:true}); addEventListener('resize',jupd);
   }
 
-  if (reduce) return; // mantém só o poster
-
-  // Toca automaticamente quando o card aparece na tela (desktop e celular),
-  // e pausa quando sai — evita 6 vídeos rodando ao mesmo tempo.
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting && en.intersectionRatio >= 0.35) play(en.target);
-        else stop(en.target);
-      });
-    }, { threshold: [0, 0.35, 0.6] });
-    cards.forEach(function (box) { io.observe(box); });
-  } else {
-    // Sem IntersectionObserver: toca todos
-    cards.forEach(play);
+  /* parallax em camadas */
+  if(!reduce){
+    var pax=document.querySelectorAll('[data-parallax]');
+    if(pax.length){
+      var pupd=function(){ pax.forEach(function(el){
+        var f=parseFloat(el.getAttribute('data-parallax'))||0.15;
+        var host=el.closest('section')||el.parentElement, r=host.getBoundingClientRect();
+        el.style.transform='translate3d(0,'+(-r.top*f)+'px,0)';
+      }); };
+      pupd(); addEventListener('scroll',pupd,{passive:true}); addEventListener('resize',pupd);
+    }
   }
+
+  /* formulário de pré-qualificação visível (.qform) */
+  var WA='553132835777';
+  document.querySelectorAll('form.qform').forEach(function(form){
+    var err=form.querySelector('.merr'), coll=form.getAttribute('data-collection')||'Oikos 2027';
+    form.addEventListener('submit', function(e){ e.preventDefault();
+      var nome=(form.nome&&form.nome.value||'').trim(), tel=(form.tel&&form.tel.value||'').trim(),
+          exp=form.exp?form.exp.value:'', quando=form.quando?form.quando.value:'';
+      if(nome.length<2 || tel.replace(/\D/g,'').length<8){ if(err)err.classList.add('show'); return; }
+      var msg='Olá! Meu nome é '+nome+'. Tenho interesse em '+exp+' ('+coll+').'+
+              (quando?' Pretendo viajar: '+quando+'.':'')+' Meu WhatsApp: '+tel+'. Podem me enviar o roteiro completo?';
+      window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(msg),'_blank','noopener');
+      form.reset(); if(err)err.classList.remove('show');
+    });
+  });
 })();
