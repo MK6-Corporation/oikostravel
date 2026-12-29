@@ -193,14 +193,39 @@
   var WA='553132835777';
   document.querySelectorAll('form.qform').forEach(function(form){
     var err=form.querySelector('.merr'), coll=form.getAttribute('data-collection')||'Oikos 2027';
+    var exLabel=form.getAttribute('data-extra-label')||'Pretendo viajar';
     form.addEventListener('submit', function(e){ e.preventDefault();
       var nome=(form.nome&&form.nome.value||'').trim(), tel=(form.tel&&form.tel.value||'').trim(),
-          exp=form.exp?form.exp.value:'', quando=form.quando?form.quando.value:'';
+          exp=form.exp?form.exp.value:'';
+      var exSel=form.querySelector('select[name=extra], select[name=quando]');
+      var exVal=exSel?exSel.value:'';
       if(nome.length<2 || tel.replace(/\D/g,'').length<8){ if(err)err.classList.add('show'); return; }
       var msg='Olá! Meu nome é '+nome+'. Tenho interesse em '+exp+' ('+coll+').'+
-              (quando?' Pretendo viajar: '+quando+'.':'')+' Meu WhatsApp: '+tel+'. Podem me enviar o roteiro completo?';
+              (exVal?' '+exLabel+': '+exVal+'.':'')+' Meu WhatsApp: '+tel+'. Podem me enviar o roteiro completo?';
       window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(msg),'_blank','noopener');
       form.reset(); if(err)err.classList.remove('show');
     });
+  });
+
+  /* roteiro que se desenha (.rot) — linha na cor da etapa/trilha */
+  document.querySelectorAll('.rot').forEach(function(rot){
+    var days=rot.querySelectorAll('.day'); if(days.length<2) return;
+    rot.classList.add('rot-draw');
+    var track=document.createElement('div'); track.className='rottrack';
+    var fill=document.createElement('div'); fill.className='rotfill';
+    rot.appendChild(track); rot.appendChild(fill);
+    function pos(){
+      var rr=rot.getBoundingClientRect();
+      var f=days[0].querySelector('.day-n').getBoundingClientRect();
+      var l=days[days.length-1].querySelector('.day-n').getBoundingClientRect();
+      var top=(f.top-rr.top)+f.height/2;
+      var h=(l.top-rr.top)+l.height/2-top;
+      track.style.top=fill.style.top=top+'px'; track.style.height=h+'px';
+      var line=(window.innerHeight||800)*0.62;
+      var prog=(line-(rr.top+top))/h; prog=Math.max(0,Math.min(1,prog));
+      fill.style.height=(prog*h)+'px';
+      days.forEach(function(d){ var n=d.querySelector('.day-n').getBoundingClientRect(); d.classList.toggle('on', n.top<line); });
+    }
+    pos(); addEventListener('scroll',pos,{passive:true}); addEventListener('resize',pos);
   });
 })();
